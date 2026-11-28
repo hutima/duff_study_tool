@@ -731,6 +731,17 @@ export function accentLookalikesFor(form) {
 // the full DIM_POOLS. The returned step has `inferred: true` and no
 // `correct` value — it's scored as informational, not graded against the
 // source card.
+// Shuffle raw values before creating their matching display labels. The
+// constructed step is cached for the question, keeping grading indices stable.
+function shuffleStepChoices(values) {
+  const choices = [...values];
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+  return choices;
+}
+
 export function buildInferredStep(dimKey, accessiblePools, options = {}) {
   let pool = (accessiblePools && Array.isArray(accessiblePools[dimKey]) && accessiblePools[dimKey].length)
     ? accessiblePools[dimKey]
@@ -741,7 +752,7 @@ export function buildInferredStep(dimKey, accessiblePools, options = {}) {
     pool = ['second', 'third'];
   }
   if (!pool.length) return null;
-  const choices = sortChoicesCanonically(dimKey, pool);
+  const choices = shuffleStepChoices(sortChoicesCanonically(dimKey, pool));
   const displayChoices = choices.map((c) => applyDisplaySuffix(dimKey, c));
   return {
     key: dimKey,
@@ -1003,7 +1014,7 @@ export function buildMorphSteps(card, accessiblePools = null, options = {}) {
     let choices;
     if (deponentMiddleOnly) choices = ['middle'];
     else if (fixedGenderNoun) choices = [stepCorrect];
-    else choices = buildChoices(dimKey, stepCorrect, pool, dimValueFilters);
+    else choices = shuffleStepChoices(buildChoices(dimKey, stepCorrect, pool, dimValueFilters));
     const displayCorrect = applyDisplaySuffix(dimKey, stepCorrect);
     const displayChoices = choices.map((c) => applyDisplaySuffix(dimKey, c));
     // Each dimension has exactly one correct value per card. For aspect on

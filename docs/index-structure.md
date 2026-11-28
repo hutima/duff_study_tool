@@ -178,3 +178,7 @@ Retention review note (2026-11): the newest user-guide changelog entry documents
 ## Virtual-card shuffling (v349)
 
 Retention and parsing recognition shuffle individual forms at creation and at each retry-round boundary. `shuffleRetentionBtn` reshuffles the remaining batch without selecting new words. A persisted round marker preserves mid-round order on resume. Shared-word grades are unchanged.
+
+## Parsing retention (v350)
+
+`parsingRetentionToggle`/`parsingRetentionBtn` and `pickParsingRetentionBtn` are visible only when parsing flip cards are active (the picker also requires retention enabled). Independent 20-form batches track Easy-cleared forms by root, chapter, and variant scope until 5 AM local time. Only practice queue state is saved; no proficiency grades. Normal and inferred parsing steps shuffle raw choices before producing aligned display labels.
