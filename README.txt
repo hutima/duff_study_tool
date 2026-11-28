@@ -73,7 +73,7 @@ Deck controls (Advanced review settings)
 - Hard review — drill only vocab you've missed more than 10 times and
   that is still under 40% confidence.
 - Unspaced daily reset — auto-clear archived (Easy) cards once a day
-  around 5 AM local time, so the flip deck reappears fresh.
+  around the next day (passed items rest for five days), so the flip deck reappears fresh.
 - Split selection — keep separate chapter selections for vocab and
   grammar modes (Parsing always owns its chapter independently via its
   own dropdown and never shares with vocab/grammar).
@@ -238,4 +238,6 @@ KNOWN BEHAVIOR
 
 Retention and parsing recognition shuffle individual forms at the start and after each retry round, independently of the normal deck Shuffle setting. Retention also provides Shuffle cards, keeping the same batch and recorded grades.
 
-When Parsing flip cards is on, an optional Retention · 20 parsing forms setting becomes visible. It saves independent 20-form batches and Easy-cleared forms per root/chapter/filter selection until 5 AM local time. Pick new 20 forms is available anytime. Practice tracking does not affect proficiency, XP, or SRS. Normal parsing answer choices are shuffled per question, including inferred follow-up steps.
+When Parsing flip cards is on, an optional Retention · 20 parsing forms setting becomes visible. It saves independent 20-form batches and Easy-cleared forms per root/chapter/filter selection until the next day (passed items rest for five days). Pick new 20 forms is available anytime. Practice tracking does not affect proficiency, XP, or SRS. Normal parsing answer choices are shuffled per question, including inferred follow-up steps.
+
+Retention uses an independent rolling five-day pass history across selections within each direction. Normal SRS due dates and active/known marks do not affect sampling. New batches are uniformly random from not-recently-passed items; fewer than 20 is valid when the remaining pool is small. This also applies to parsing flip retention.
