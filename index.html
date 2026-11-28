@@ -19,11 +19,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Greek Cards">
-<link rel="manifest" href="manifest.json?v=348">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=348">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=348">
+<link rel="manifest" href="manifest.json?v=351">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=351">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=351">
 <title>Elementary NT Greek — Flashcards</title>
-<link rel="stylesheet" href="styles.css?v=348">
+<link rel="stylesheet" href="styles.css?v=351">
 <script>
 (function(){
   try {
@@ -113,11 +113,12 @@
       </div>
     </div>
 <div class="controls-bar" id="controlsBar">
+    <button class="toggle-label" id="parsingRetentionToggle" type="button" role="switch" aria-checked="false" onclick="toggleParsingRetentionMode()" style="display:none" title="Review 20 forms from this root at a time. Saves batch progress by root, chapter, and variant filters for a rolling five-day window. No proficiency or SRS grades are recorded."><span class="toggle-text">Retention · 20 parsing forms</span><span class="toggle-switch" id="parsingRetentionBtn" aria-hidden="true"></span></button>
     <button class="toggle-label" id="parsingFlipToggle" type="button" role="switch" aria-checked="false" onclick="toggleParsingFlipMode()" style="display:none" title="Recognition practice for one focused root. Greek forms flip to reveal parsing and meaning. Chapter and variant filters still apply. Hard and Uncertain repeat; Easy clears the form for this session; Pass skips. No accuracy, XP, confidence, or schedule changes. Off by default.">
       <span class="toggle-text">Parsing flip cards</span>
       <span class="toggle-switch" id="parsingFlipBtn" aria-hidden="true"></span>
     </button>
-    <button class="toggle-label" id="retentionToggle" type="button" role="switch" aria-checked="false" onclick="toggleRetentionMode()" title="Review up to 20 random eligible base cards from your selection, plus all their enabled virtual cards. Virtual cards do not count toward the limit. Split forms stay together until their shared review round is complete. Pick new 20 at any time. Progress is saved within the day; batches refresh at 5 AM local time.">
+    <button class="toggle-label" id="retentionToggle" type="button" role="switch" aria-checked="false" onclick="toggleRetentionMode()" title="Review up to 20 random eligible base cards from your selection, plus all their enabled virtual cards. Virtual cards do not count toward the limit. Split forms stay together until their shared review round is complete. Pick new 20 at any time. Progress is saved within the day; batches refresh at the next day (passed items rest for five days).">
       <span class="toggle-text">Retention · 20 cards</span>
       <span class="toggle-switch" id="retentionBtn" aria-hidden="true"></span>
     </button>
@@ -165,7 +166,7 @@
       <span class="toggle-text">2-month pace</span>
       <span class="toggle-switch" id="cadenceBtn" aria-hidden="true"></span>
     </button>
-    <button class="toggle-label" id="unspacedDailyResetToggle" type="button" role="switch" aria-checked="false" onclick="toggleUnspacedDailyReset()" title="Auto-clear archived (Easy) cards once a day around 5 AM local time so you wake up to a fresh deck.">
+    <button class="toggle-label" id="unspacedDailyResetToggle" type="button" role="switch" aria-checked="false" onclick="toggleUnspacedDailyReset()" title="Auto-clear archived (Easy) cards once a day around the next day (passed items rest for five days) so you wake up to a fresh deck.">
       <span class="toggle-text">Daily archive reset</span>
       <span class="toggle-switch" id="unspacedDailyResetBtn" aria-hidden="true"></span>
     </button>
@@ -483,6 +484,8 @@
     </div>
   </div>
 
+  <button class="ctrl-btn" id="pickParsingRetentionBtn" type="button" onclick="pickParsingRetentionBatch()" style="display:none">↻ Pick new 20 forms</button>
+  <button class="ctrl-btn" id="shuffleRetentionBtn" type="button" onclick="shuffleRetentionCards()" style="display:none" title="Shuffle the remaining cards, including virtual forms, without replacing this batch or changing grades.">↻ Shuffle cards</button>
   <button class="ctrl-btn" id="pickNewRetentionBtn" type="button" onclick="pickNewRetentionBatch()" style="display:none" title="Pick up to 20 eligible base words, favoring words outside the current batch. Keeps recorded reviews and includes all enabled virtual forms.">↻ Pick new 20</button>
 
   <div class="nav-row" id="navRow" style="display:none">
@@ -836,7 +839,7 @@
           <summary>Retention review &middot; 2026-11</summary>
           <ul class="user-guide-list">
             <li><strong>Parsing recognition.</strong> Optional flip cards for one focused root, with chapter and variant filters. Hard, Uncertain, Easy, and Pass only manage the current practice deck; no proficiency stats are recorded.</li>
-            <li><strong>Retention batches.</strong> Review 20 random eligible base cards at a time, together with all their enabled virtual cards. Virtual cards do not count toward the 20-card limit; each word&rsquo;s split forms stay in the same batch and complete their shared review round together. Pause and resume within the day, or use <strong>Pick new 20</strong> at any time. New batches favor different eligible words and keep recorded reviews. Batches refresh daily at 5 AM local time; unspaced archives also clear daily while Retention is on.</li>
+            <li><strong>Retention batches.</strong> Review 20 random eligible base cards at a time, together with all their enabled virtual cards. Virtual cards do not count toward the 20-card limit; each word&rsquo;s split forms stay in the same batch and complete their shared review round together. Pause and resume within the day, or use <strong>Pick new 20</strong> at any time. New batches favor different eligible words and keep recorded reviews. Batches refresh daily at the next day (passed items rest for five days); unspaced archives also clear daily while Retention is on.</li>
           </ul>
         </details>
         <details class="user-guide-changelog-version">
@@ -905,7 +908,7 @@
         <li><strong>Hard review</strong> &mdash; only the stubborn vocab you keep missing at low confidence.</li>
         <li><strong>Variant forms as cards</strong> &mdash; drill a verb&rsquo;s aorist / future / perfect / aorist-passive / &mu;&iota; forms as their own cards once their chapter is in scope.</li>
         <li><strong>Parsing options</strong> &mdash; per-dimension toggles, per-value excludes, and an <em>Optional paradigm</em> pool (subjunctive, optative, infinitives, participles&hellip;).</li>
-        <li><strong>Retention</strong> &mdash; the main controls offer up to 20 random eligible base cards, plus their enabled virtual cards at no extra cost to the limit. Split forms stay together until their shared round is complete. Progress is saved within the day. Use <strong>Pick new 20</strong> anytime; batches refresh at 5 AM local time. Unspaced archives clear daily while Retention is on.</li>
+        <li><strong>Retention</strong> &mdash; the main controls offer up to 20 random eligible base cards, plus their enabled virtual cards at no extra cost to the limit. Split forms stay together until their shared round is complete. Progress is saved within the day. Use <strong>Pick new 20</strong> anytime; batches refresh at the next day (passed items rest for five days). Unspaced archives clear daily while Retention is on.</li>
         <li><strong>Pace</strong> &mdash; relaxed 8-month (default) or 2-month intensive, chosen on first launch and switchable here.</li>
         <li><strong>Display</strong> &mdash; Serif/Sans and three text sizes.</li>
         <li><strong>Reset actions</strong> (own section) reshuffle, reset a deck, reset starred, or wipe all stats; <strong>Progress tools</strong> export/import progress as JSON.</li>
@@ -1135,58 +1138,58 @@
   </div>
 </div>
 
-<script defer src="js/data/words.js?v=348"></script>
-<script defer src="js/data/morphology.js?v=348"></script>
-<script defer src="js/data/lemma_inventory.js?v=348"></script>
-<script defer src="js/data/supplemental.js?v=348"></script>
-<script defer src="js/data/grammar.js?v=348"></script>
-<script defer src="js/data/supplementals/week_1_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/week_2_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/week_3_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/week_4_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/second_aorist_flip.js?v=348"></script>
-<script defer src="js/data/supplementals/liquid_future_flip.js?v=348"></script>
-<script defer src="js/data/supplementals/week_5_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/w6_aorist_passive_flip.js?v=348"></script>
-<script defer src="js/data/supplementals/w6_perfect_active_flip.js?v=348"></script>
-<script defer src="js/data/supplementals/w8_mi_verb_principal_parts_flip.js?v=348"></script>
-<script defer src="js/data/supplementals/week_6_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/week_7_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/week_8_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/week_8_optative.js?v=348"></script>
-<script defer src="js/data/supplementals/adj_paradigms.js?v=348"></script>
-<script defer src="js/data/supplementals/paradigm_morphology.js?v=348"></script>
-<script defer src="js/data/supplementals/stem_change_drills.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_01.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_02.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_03.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_04.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_05.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_06.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_07.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_08.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_09.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_10.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_11.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_12.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_13.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_14.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_15.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_16.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_17.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_18.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_19.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_20.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_21.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_22.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_23.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_24.js?v=348"></script>
-<script defer src="js/data/advanced/advanced_25.js?v=348"></script>
-<script defer src="js/data/nt_book_vocab.js?v=348"></script>
-<script defer src="js/data/reader.js?v=348"></script>
-<script defer src="js/data/reader_verse_literals.js?v=348"></script>
-<script defer src="js/data/reader_translations.js?v=348"></script>
-<script defer src="js/logic/pos_logic.js?v=348"></script>
-<script type="module" src="js/app/main.js?v=348"></script>
+<script defer src="js/data/words.js?v=351"></script>
+<script defer src="js/data/morphology.js?v=351"></script>
+<script defer src="js/data/lemma_inventory.js?v=351"></script>
+<script defer src="js/data/supplemental.js?v=351"></script>
+<script defer src="js/data/grammar.js?v=351"></script>
+<script defer src="js/data/supplementals/week_1_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/week_2_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/week_3_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/week_4_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/second_aorist_flip.js?v=351"></script>
+<script defer src="js/data/supplementals/liquid_future_flip.js?v=351"></script>
+<script defer src="js/data/supplementals/week_5_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/w6_aorist_passive_flip.js?v=351"></script>
+<script defer src="js/data/supplementals/w6_perfect_active_flip.js?v=351"></script>
+<script defer src="js/data/supplementals/w8_mi_verb_principal_parts_flip.js?v=351"></script>
+<script defer src="js/data/supplementals/week_6_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/week_7_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/week_8_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/week_8_optative.js?v=351"></script>
+<script defer src="js/data/supplementals/adj_paradigms.js?v=351"></script>
+<script defer src="js/data/supplementals/paradigm_morphology.js?v=351"></script>
+<script defer src="js/data/supplementals/stem_change_drills.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_01.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_02.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_03.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_04.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_05.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_06.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_07.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_08.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_09.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_10.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_11.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_12.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_13.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_14.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_15.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_16.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_17.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_18.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_19.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_20.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_21.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_22.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_23.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_24.js?v=351"></script>
+<script defer src="js/data/advanced/advanced_25.js?v=351"></script>
+<script defer src="js/data/nt_book_vocab.js?v=351"></script>
+<script defer src="js/data/reader.js?v=351"></script>
+<script defer src="js/data/reader_verse_literals.js?v=351"></script>
+<script defer src="js/data/reader_translations.js?v=351"></script>
+<script defer src="js/logic/pos_logic.js?v=351"></script>
+<script type="module" src="js/app/main.js?v=351"></script>
 </body>
 </html>
