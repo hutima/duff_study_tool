@@ -235,3 +235,5 @@ KNOWN BEHAVIOR
 - This is an unofficial student-built study aid. Verify against
   course content and official materials before relying on anything
   it says.
+
+Retention and parsing recognition shuffle individual forms at the start and after each retry round, independently of the normal deck Shuffle setting. Retention also provides Shuffle cards, keeping the same batch and recorded grades.

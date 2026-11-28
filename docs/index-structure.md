@@ -174,3 +174,7 @@ Retention review note (2026-11): the newest user-guide changelog entry documents
   parses of a shared Greek form on the back. Completed-deck buttons do not
   trigger the lesson selector; only non-interactive empty-state content does.
 - `pickNewRetentionBtn` below the card picks a new eligible 20-word batch.
+
+## Virtual-card shuffling (v349)
+
+Retention and parsing recognition shuffle individual forms at creation and at each retry-round boundary. `shuffleRetentionBtn` reshuffles the remaining batch without selecting new words. A persisted round marker preserves mid-round order on resume. Shared-word grades are unchanged.
