@@ -351,6 +351,7 @@ export function buildPersistedStatePayload(options = {}) {
     parsingCustomParadigms: runtime.parsingCustomParadigms,
     parsingReverse: runtime.parsingReverse,
     parsingFlipMode: runtime.parsingFlipMode === true,
+    parsingFlipCredit: runtime.parsingFlipCredit === true,
     parsingRetentionMode: runtime.parsingRetentionMode === true,
     parsingRetentionSessions: Retention.sanitizeSessions(runtime.parsingRetentionSessions),
     parsingLookup: runtime.parsingLookup,
@@ -464,6 +465,7 @@ function sanitizeImportedState(candidate) {
   state.parsingCustomParadigms = sanitizeParadigmKeyMap(candidate.parsingCustomParadigms);
   state.parsingReverse = !!candidate.parsingReverse;
   state.parsingFlipMode = candidate.parsingFlipMode === true;
+  state.parsingFlipCredit = candidate.parsingFlipCredit === true;
   state.parsingRetentionMode = candidate.parsingRetentionMode === true;
   state.parsingRetentionSessions = Retention.sanitizeSessions(candidate.parsingRetentionSessions);
   // Lookup mode (interactive paradigm reference) defaults to false (off).
@@ -1227,6 +1229,7 @@ export function restoreState() {
     // English → Greek parsing direction (default false).
     runtime.parsingReverse = !!saved.parsingReverse;
     runtime.parsingFlipMode = saved.parsingFlipMode === true;
+    runtime.parsingFlipCredit = saved.parsingFlipCredit === true;
     runtime.parsingRetentionMode = saved.parsingRetentionMode === true;
     runtime.parsingRetentionSessions = Retention.sanitizeSessions(saved.parsingRetentionSessions);
     runtime.parsingFlipSession = null;

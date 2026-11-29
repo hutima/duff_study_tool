@@ -114,6 +114,7 @@ export const runtime = {
   parsingReverse: false,
   parsingRetentionMode: false, // saved recognition-only 20-form batches
   parsingRetentionSessions: {},
+  parsingFlipCredit: false, // optional self-rated Easy counts as a successful parse
   parsingFlipMode: false, // recognition-only flip cards; opt-in
   parsingFlipSession: null, // transient queue, never part of proficiency stats
   // Lookup mode. When on (parsing mode only), parsing stops quizzing and
