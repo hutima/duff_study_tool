@@ -38,6 +38,7 @@ let host = {
   isReverseGrammarActive: () => false,
   isMorphCard: () => false,
   reverseDisplayActive: () => false,
+  cardIsReversed: () => !!runtime.directionToGreek,
   startNextCycle: () => {},
   resetMorphAnswerState: () => {},
   noteParsingCardShown: () => {},
@@ -529,7 +530,7 @@ export function renderCard() {
           <span class="card-label">English</span>
           <div class="card-english card-alphabet-letter">${escapeHtml(card.e || '—')}</div>
           ${card.eName ? `<div class="card-letter-name">${escapeHtml(card.eName)}</div>` : ''}`;
-    const greekIsFront = !runtime.directionToGreek;
+    const greekIsFront = !host.cardIsReversed(card);
     const frontFace = greekIsFront ? greekFace : englishFace;
     const backFace = greekIsFront ? englishFace : greekFace;
     area.innerHTML = `
@@ -605,7 +606,7 @@ export function renderCard() {
     return;
   }
 
-  if (!runtime.directionToGreek) {
+  if (!host.cardIsReversed(card)) {
     frontHTML = `
         <div class="card-face card-front">
           ${requiredLabelHTML}
