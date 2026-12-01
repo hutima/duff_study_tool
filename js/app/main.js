@@ -1,4 +1,5 @@
-import { cardIsReversed, mixedDirectionStore } from '../domain/deck/direction.js';
+import * as ParsingPractice from '../domain/grammar/parsing-practice.js';
+import { cardIsReversed, mixedDirectionStore, reviewCards, reviewIdentity } from '../domain/deck/review-identity.js';
 // ═══════════════════════════════════════════════════════
 //  GREEK FLASHCARDS — Modular Entry Point
 // ═══════════════════════════════════════════════════════
@@ -398,6 +399,8 @@ configureModals({
   onDisclaimerAccepted: () => maybeScheduleInstallPrompt()
 });
 configureProgress({
+  renderParsingDrillProgress: () => renderParsingDrillProgress(),
+  getParsingSrsSummary: () => getParsingSrsSummary(),
   renderParsingFlipProgress: () => renderParsingFlipProgress(),
   renderParsingFlipReview: () => renderParsingFlipReview(),
   renderRetentionProgress: () => renderRetentionProgress(),
@@ -446,6 +449,7 @@ configureProgress({
     .map((p) => p.lemma)
 });
 configureRender({
+  renderParsingDrillComplete: (area) => renderParsingDrillComplete(area),
   renderRetentionComplete: (area) => renderRetentionComplete(area),
   saveState: () => saveState(),
   syncLayoutVisibility: () => syncLayoutVisibility(),
@@ -517,6 +521,7 @@ configureSelectors({
   }
 });
 configureNavigation({
+  parsingDrillNavigate: (dir) => parsingDrillNavigate(dir),
   parsingFlipNavigate: (dir) => parsingFlipNavigate(dir),
   parsingFlipMark: (outcome) => parsingFlipMark(outcome),
   isParsingFlipActive: () => isParsingFlipActive(),
@@ -1055,6 +1060,7 @@ function undoMorphologyStep() {
 
 function answerMorphologyStep(choiceIdx) {
   if (!isParsingMode()) return;
+  if (maybeRefreshRetentionDay()) return;
   noteStudyInteraction();
   const card = runtime.deck[runtime.currentIdx];
   if (!card || !runtime.morphStepState || runtime.morphStepState.completed) return;
@@ -1203,6 +1209,7 @@ function detectParadigmGap(state, card) {
 // and shows feedback. Advancing is the normal Next button (navigate).
 function answerParsingReverseChoice(choiceIdx) {
   if (!isParsingMode() || !runtime.parsingReverse) return;
+  if (maybeRefreshRetentionDay()) return;
   noteStudyInteraction();
   const card = runtime.deck[runtime.currentIdx];
   if (!card || runtime.morphAnswerState.answered) return;
@@ -1243,10 +1250,12 @@ function recordParsingReverseAttempt(card, isCorrect) {
     runtime.paradigmStepStats = { byLemma: {} };
   }
   recordParadigmAttempt(runtime.paradigmStepStats, card.lemma, result, { cardId: card.id });
+  recordParsingDrillAttempt(card, result);
 }
 
 function skipMorphologyStep() {
   if (!isParsingMode()) return;
+  if (maybeRefreshRetentionDay()) return;
   noteStudyInteraction();
   const card = runtime.deck[runtime.currentIdx];
   if (!card || !runtime.morphStepState || runtime.morphStepState.completed) return;
@@ -1286,6 +1295,7 @@ let morphGiveUpShieldUntil = 0;
 // skipMorphologyStep ("I don't know"), which only fails the current step.
 function giveUpMorphologyStep() {
   if (!isParsingMode()) return;
+  if (maybeRefreshRetentionDay()) return;
   noteStudyInteraction();
   const card = runtime.deck[runtime.currentIdx];
   if (!card || !runtime.morphStepState || runtime.morphStepState.completed) return;
@@ -1306,7 +1316,8 @@ function giveUpMorphologyStep() {
 }
 
 function finalizeMorphStepAttempt(card, state) {
-  if (!card || !card.lemma) return;
+  if (!card || !card.lemma || state.practiceFinalized) return;
+  state.practiceFinalized = true;
   const forced = (state && state.forcedWrong) || {};
   const firstAttemptCredit = (state && state.firstAttemptCredit) || {};
   const dims = {};
@@ -1361,6 +1372,7 @@ function finalizeMorphStepAttempt(card, state) {
   recordParadigmAttempt(runtime.paradigmStepStats, card.lemma, dims, {
     cardId: card.id
   });
+  recordParsingDrillAttempt(card, dims);
 }
 
 // ─── Lookup mode ────────────────────────────────────────────────────────
@@ -1944,13 +1956,24 @@ function syncParsingRetentionControls() {
   creditSwitch?.classList?.toggle('on', !!runtime.parsingFlipCredit);
   const parsingRetentionToggle = document.getElementById('parsingRetentionToggle');
   if (parsingRetentionToggle) {
-    parsingRetentionToggle.style.display = isParsingFlipActive() ? 'flex' : 'none';
+    parsingRetentionToggle.style.display = isParsingMode() && !runtime.parsingLookup ? 'flex' : 'none';
     parsingRetentionToggle.setAttribute('aria-checked', runtime.parsingRetentionMode ? 'true' : 'false');
   }
   const parsingRetentionSwitch = document.getElementById('parsingRetentionBtn');
   if (parsingRetentionSwitch) parsingRetentionSwitch.classList.toggle('on', !!runtime.parsingRetentionMode);
   const parsingRetentionPick = document.getElementById('pickParsingRetentionBtn');
-  if (parsingRetentionPick) parsingRetentionPick.style.display = isParsingFlipActive() && runtime.parsingRetentionMode ? '' : 'none';
+  if (parsingRetentionPick) {
+    parsingRetentionPick.style.display = isParsingMode() && !runtime.parsingLookup && runtime.parsingRetentionMode ? '' : 'none';
+    parsingRetentionPick.textContent = `↻ Pick new ${!runtime.parsingFlipMode && runtime.parsingBatchSize === 10 ? 10 : 20} forms`;
+  }
+  const regular = isParsingMode() && !runtime.parsingFlipMode && !runtime.parsingLookup;
+  const sizeRow = document.getElementById('parsingBatchSizeRow');
+  if (sizeRow) sizeRow.style.display = regular && runtime.parsingRetentionMode ? 'flex' : 'none';
+  const sizeSelect = document.getElementById('parsingBatchSizeSelect');
+  if (sizeSelect) sizeSelect.value = String(runtime.parsingBatchSize === 10 ? 10 : 20);
+  const srs = document.getElementById('parsingSrsToggle');
+  if (srs) { srs.style.display = regular ? 'flex' : 'none'; srs.setAttribute?.('aria-checked', runtime.parsingSrsMode ? 'true' : 'false'); }
+  document.getElementById('parsingSrsBtn')?.classList?.toggle('on', !!runtime.parsingSrsMode);
 }
 
 function syncToggleButtons() {
@@ -2285,7 +2308,7 @@ function syncLayoutVisibility() {
   // promoted from inside Parsing options to a top-level toggle next to
   // Shuffle so it's reachable without expanding the per-dim section.
   const excludeKnownMorphsToggle = document.getElementById('excludeKnownMorphsToggle');
-  if (excludeKnownMorphsToggle) excludeKnownMorphsToggle.style.display = (isParsingMode() && !lookupActive) ? 'flex' : 'none';
+  if (excludeKnownMorphsToggle) excludeKnownMorphsToggle.style.display = (isParsingMode() && !lookupActive && (runtime.parsingFlipMode || !runtime.parsingSrsMode && !runtime.parsingRetentionMode)) ? 'flex' : 'none';
   // Shuffle-all-paradigms: parsing-only, sits next to Exclude known morphs.
   const parsingShuffleAllToggle = document.getElementById('parsingShuffleAllToggle');
   if (parsingShuffleAllToggle) parsingShuffleAllToggle.style.display = (isParsingMode() && !lookupActive) ? 'flex' : 'none';
@@ -2323,7 +2346,7 @@ function syncLayoutVisibility() {
     // undo or step back.
     const atStart = !runtime.deck.length || runtime.currentIdx <= 0;
     const hidePrev = isMorphologyMode() || isParsingMode() || (runtime.spacedRepetition && !isMorphologyMode());
-    prevBtn.style.display = hidePrev ? 'none' : '';
+    prevBtn.style.display = hidePrev || isParsingDrillActive() ? 'none' : '';
     const prevDisabled = unspacedVocab ? (!unspacedHasHistory && atStart) : atStart;
     prevBtn.disabled = prevDisabled;
     prevBtn.classList.toggle('nav-disabled', prevDisabled);
@@ -2615,6 +2638,7 @@ function applyUnspacedSharedSchedule(card, outcome, _reviewedAt = Date.now()) {
 function getSelectedCards(keys) {
   if (isMorphologyMode()) {
     const cards = getSelectedGrammarCards(keys);
+    if (runtime.directionMode === 'random') return reviewCards(cards, 'random', 'morph');
     if (isReverseGrammarActive()) {
       return cards.filter(card => card && card.reversible === true);
     }
@@ -2637,7 +2661,7 @@ function getSelectedCards(keys) {
   const tags = runtime.studyMode === 'vocab'
     ? irregularEnabledTags(runtime.selectedKeys, runtime.irregularCards)
     : [];
-  return tags.length ? expandIrregularCards(vocabCards, tags) : vocabCards;
+  return reviewCards(tags.length ? expandIrregularCards(vocabCards, tags) : vocabCards, runtime.directionMode, runtime.studyMode);
 }
 
 // When the "Exclude known morphs" toggle is on, drop any card that already
@@ -2649,6 +2673,8 @@ function getSelectedCards(keys) {
 // paradigm kept surfacing its blue 2/2 cards.
 function applyExcludeKnownMorphsFilter(cards) {
   if (!Array.isArray(cards) || !cards.length) return cards || [];
+  // Queue practice uses its own completion rule; SRS uses per-form due dates.
+  if (!runtime.parsingFlipMode && (runtime.parsingSrsMode || runtime.parsingRetentionMode)) return cards;
   if (!runtime.excludeKnownMorphs) return cards;
   const stats = runtime.paradigmStepStats || {};
   const enabledDims = getEnabledParsingDims();
@@ -2822,6 +2848,8 @@ function noteParsingCardShown(cardId) {
 // should keep bounding repeats across reshuffles within the same run.
 function resetParsingShowCounts() {
   runtime.parsingFlipSession = null;
+  runtime.parsingDrillSession = null;
+  runtime.parsingDrillGradedCardId = null;
   runtime.parsingShowCounts = {};
   runtime.parsingLastShownCardId = null;
 }
@@ -2837,7 +2865,7 @@ function resetParsingShowCounts() {
 function rebuildParsingCycle(options = {}) {
   const pool = buildFilteredFocusedParadigmCards();
   runtime.originalDeck = pool;
-  const ordered = isParsingFlipActive() ? buildParsingFlipDeck(pool) : orderParsingPool(pool);
+  const ordered = isParsingDrillActive() ? buildParsingDrillDeck(pool) : isParsingFlipActive() ? buildParsingFlipDeck(pool) : orderParsingPool(pool);
   avoidHeadCollision(ordered, options.avoidHeadId);
   runtime.deck = ordered;
   runtime.activeDeckCount = ordered.length;
@@ -3274,6 +3302,146 @@ function avoidHeadCollision(deck, avoidHeadId) {
 
 // Recognition queues are transient. Only the mode preference is persisted;
 // rating these cards never calls the scheduler or records parsing attempts.
+// Regular parsing uses the existing per-form attempts, with optional schedules.
+function isRegularParsing() {
+  return isParsingMode() && !runtime.parsingFlipMode && !runtime.parsingLookup;
+}
+function isParsingDrillActive() {
+  return isRegularParsing() && (runtime.parsingRetentionMode || runtime.parsingSrsMode);
+}
+function parsingScheduleKey() {
+  return ParsingPractice.scheduleKey(runtime.parsingReverse, getEnabledParsingDims());
+}
+function parsingDrillKey() {
+  return JSON.stringify({ mode: 'parsing-drill', direction: parsingScheduleKey(),
+    scope: [runtime.parsingChapter, runtime.morphFocusedParadigm, runtime.parsingShuffleAll,
+      runtime.parsingCustomReview, getSelectedCustomParadigmLemmas().sort(), runtime.includeOptionalForms,
+      runtime.optionalFormFilters, runtime.dimValueFilters],
+    size: runtime.parsingBatchSize === 10 ? 10 : 20, srs: !!runtime.parsingSrsMode });
+}
+function toggleParsingSrsMode() {
+  if (!isRegularParsing()) return;
+  runtime.parsingSrsMode = !runtime.parsingSrsMode;
+  runtime.parsingDrillSession = null;
+  rebuildMorphDeckForStepMode();
+  syncToggleButtons();
+  saveState();
+}
+function setParsingBatchSize(value) {
+  if (!isRegularParsing()) return;
+  runtime.parsingBatchSize = Number(value) === 10 ? 10 : 20;
+  runtime.parsingDrillSession = null;
+  rebuildMorphDeckForStepMode();
+  syncToggleButtons();
+  saveState();
+}
+function buildParsingDrillDeck(cards, options = {}) {
+  const pool = [...new Map((cards || []).map(card => [card.id, card])).values()];
+  const key = parsingScheduleKey();
+  const eligible = card => !runtime.parsingSrsMode || ParsingPractice.isDue(runtime.paradigmStepStats, card, key);
+  let session;
+  if (runtime.parsingRetentionMode) {
+    runtime.parsingRetentionSessions ||= {};
+    session = Retention.getBatch(runtime.parsingRetentionSessions, parsingDrillKey(), pool,
+      eligible, Math.random, card => card.id, { ...options,
+        batchSize: runtime.parsingBatchSize === 10 ? 10 : 20,
+        ignoreHistory: !!runtime.parsingSrsMode, excludeCleared: !runtime.parsingSrsMode });
+  } else {
+    const due = pool.filter(eligible);
+    const ordered = runtime.shuffled ? shuffleArray(due) : due;
+    session = { ids: ordered.map(card => card.id), pending: ordered.map(card => card.id), roundRemaining: ordered.map(card => card.id) };
+  }
+  session.cards = pool;
+  runtime.parsingDrillSession = session;
+  runtime.parsingDrillGradedCardId = null;
+  const byId = new Map(pool.map(card => [card.id, card]));
+  const pending = session.pending.map(id => byId.get(id)).filter(Boolean);
+  runtime.activeDeckCount = pending.length;
+  runtime.middleDeckCount = 0;
+  runtime.unspacedMiddleCount = 0;
+  runtime.currentIdx = 0;
+  return pending;
+}
+function refreshParsingDrill() {
+  const session = runtime.parsingDrillSession;
+  const byId = new Map((session?.cards || []).map(card => [card.id, card]));
+  runtime.deck = (session?.pending || []).map(id => byId.get(id)).filter(Boolean);
+  runtime.activeDeckCount = runtime.deck.length;
+  runtime.currentIdx = 0;
+  runtime.parsingDrillGradedCardId = null;
+  runtime.isFlipped = false;
+  resetMorphStepState();
+  resetMorphAnswerState();
+  renderCard();
+  renderProgress();
+  renderReview();
+  saveState();
+}
+function refreshParsingDueForms() {
+  if (!isParsingDrillActive()) return;
+  runtime.originalDeck = buildFilteredFocusedParadigmCards();
+  runtime.deck = buildParsingDrillDeck(runtime.originalDeck);
+  refreshParsingDrill();
+}
+function recordParsingDrillAttempt(card, results) {
+  if (!isParsingDrillActive() || runtime.parsingDrillGradedCardId === card.id) return;
+  const scheduled = runtime.parsingSrsMode
+    ? ParsingPractice.recordSchedule(runtime.paradigmStepStats, card, parsingScheduleKey(), results, runtime.spacingCadence)
+    : null;
+  const clear = runtime.parsingSrsMode ? !!scheduled && scheduled.dueAt > Date.now()
+    : isLemmaFormKnown(runtime.paradigmStepStats, card.lemma, card.id, getEnabledParsingDims());
+  const session = runtime.parsingDrillSession;
+  if (session?.pending.includes(card.id)) {
+    // Keep the completed parse on screen; Next paints the already-updated queue.
+    session.pending = [card.id, ...session.pending.filter(id => id !== card.id)];
+    if (clear) session.cleared = [...new Set([...(session.cleared || []), card.id])];
+    Retention.rateBatch(session, clear ? 'easy' : 'again');
+  }
+  runtime.parsingDrillGradedCardId = card.id;
+}
+function parsingDrillNavigate(dir) {
+  if (!isParsingDrillActive()) return false;
+  if (maybeRefreshRetentionDay()) return true;
+  if (dir < 0) return true; // Step Undo is available within the unfinished parse.
+  const card = runtime.deck[runtime.currentIdx];
+  if (!card) {
+    if (!runtime.parsingRetentionMode) refreshParsingDueForms();
+    return true;
+  }
+  if (runtime.parsingDrillGradedCardId !== card.id && runtime.parsingDrillSession) {
+    Retention.rateBatch(runtime.parsingDrillSession, 'skip'); // ungraded Next
+  }
+  refreshParsingDrill();
+  return true;
+}
+function renderParsingDrillProgress() {
+  if (!isParsingDrillActive()) return false;
+  const session = runtime.parsingDrillSession;
+  const total = session?.ids.length || 0, remaining = session?.pending.length || 0;
+  const done = Math.max(0, total - remaining), pct = total ? Math.round(100 * done / total) : 0;
+  const text = document.getElementById('progressText');
+  if (text) text.textContent = `${runtime.parsingRetentionMode ? 'Retention' : 'Parsing SRS'} · ${done} / ${total} forms completed · ${remaining} left`;
+  const fill = document.getElementById('progressFill');
+  if (fill) fill.style.width = `${pct}%`;
+  const percent = document.getElementById('progressPercent');
+  if (percent) percent.textContent = `${pct}%`;
+  return true;
+}
+function renderParsingDrillComplete(area) {
+  if (!isParsingDrillActive() || runtime.deck.length) return false;
+  const retention = runtime.parsingRetentionMode;
+  const size = runtime.parsingBatchSize === 10 ? 10 : 20;
+  area.innerHTML = `<div class="done-card show"><div class="done-title">${retention && runtime.parsingDrillSession?.ids.length ? 'Parsing batch complete' : 'No forms due right now'}</div>
+    <button type="button" class="ctrl-btn" onclick="${retention ? 'pickParsingRetentionBatch()' : 'refreshParsingDueForms()'}">${retention ? `Pick new ${size} forms` : 'Check due forms'}</button></div>`;
+  return true;
+}
+function getParsingSrsSummary() {
+  if (!isRegularParsing() || !runtime.parsingSrsMode) return '';
+  const cards = runtime.originalDeck || [], key = parsingScheduleKey();
+  const due = cards.filter(card => ParsingPractice.isDue(runtime.paradigmStepStats, card, key)).length;
+  return `SRS: ${due} due · ${cards.length - due} scheduled`;
+}
+
 function isParsingFlipActive() {
   return isParsingMode() && runtime.parsingFlipMode && !runtime.parsingLookup;
 }
@@ -3332,7 +3500,7 @@ function parsingRetentionKey() {
 }
 
 function toggleParsingRetentionMode() {
-  if (!isParsingFlipActive()) return;
+  if (!isParsingMode() || runtime.parsingLookup) return;
   runtime.parsingRetentionMode = !runtime.parsingRetentionMode;
   runtime.parsingFlipSession = null;
   rebuildMorphDeckForStepMode();
@@ -3341,9 +3509,15 @@ function toggleParsingRetentionMode() {
 }
 
 function pickParsingRetentionBatch() {
-  if (!isParsingFlipActive() || !runtime.parsingRetentionMode) return;
-  runtime.deck = buildParsingFlipDeck(buildFilteredFocusedParadigmCards(), { replace: true });
-  refreshParsingFlip();
+  if (!isParsingMode() || runtime.parsingLookup || !runtime.parsingRetentionMode) return;
+  if (isParsingFlipActive()) {
+    runtime.deck = buildParsingFlipDeck(buildFilteredFocusedParadigmCards(), { replace: true });
+    refreshParsingFlip();
+  } else {
+    runtime.originalDeck = buildFilteredFocusedParadigmCards();
+    runtime.deck = buildParsingDrillDeck(runtime.originalDeck, { replace: true });
+    refreshParsingDrill();
+  }
 }
 
 function buildParsingFlipDeck(cards, options = {}) {
@@ -3467,7 +3641,7 @@ function retentionBatch(options) {
   return Retention.getBatch(runtime.retentionSessions, key, runtime.originalDeck,
     () => true,
     Math.random, card => progressCardId(card.id), { ...options,
-      ...(runtime.directionMode === 'random' ? { directionForCard: id => cardIsReversed(runtime, id, progressCardId) ? 'e2g' : 'g2e' } : {}) });
+      ...(runtime.directionMode === 'random' ? { directionForCard: id => cardIsReversed(runtime, id, progressCardId) ? 'e2g' : 'g2e', historyCardId: id => reviewIdentity(id).id } : {}) });
 }
 
 function syncRetentionVariantBatch(batch) {
@@ -3569,6 +3743,11 @@ function pickNewRetentionBatch() {
 }
 
 function maybeRefreshRetentionDay() {
+  if (runtime.studyMode === "parsing" && !runtime.parsingFlipMode && runtime.parsingRetentionMode && !runtime.parsingLookup
+    && runtime.parsingDrillSession && !Retention.isBatchCurrent(runtime.parsingDrillSession)) {
+    refreshParsingDueForms();
+    return true;
+  }
   if (isParsingFlipActive() && runtime.parsingRetentionMode && runtime.parsingFlipSession
     && !Retention.isBatchCurrent(runtime.parsingFlipSession)) {
     runtime.deck = buildParsingFlipDeck(buildFilteredFocusedParadigmCards());
@@ -3652,6 +3831,7 @@ function renderRetentionReview() {
 }
 
 function buildStudyDeck(cards, options = {}) {
+  if (isParsingMode() && !isParsingFlipActive() && (runtime.parsingRetentionMode || runtime.parsingSrsMode)) return buildParsingDrillDeck(cards);
   if (isParsingFlipActive()) return buildParsingFlipDeck(cards);
   if (isRetentionActive()) return buildRetentionDeck();
   // Parsing owns its deck ordering: a status-weighted shuffle (orderParsingPool)
@@ -3684,7 +3864,7 @@ function buildStudyDeck(cards, options = {}) {
     const known = cards.filter(card => runtime.marks[card.id] === 'known');
     runtime.activeDeckCount = active.length;
     runtime.unspacedMiddleCount = middle.length;
-    const orderedActive = runtime.shuffled ? shuffleArray([...active]) : [...active];
+    const orderedActive = (runtime.shuffled || runtime.directionMode === 'random') ? shuffleArray([...active]) : [...active];
     avoidHeadCollision(orderedActive, options.avoidHeadId);
     if (options.preserveUnspacedRound !== true) {
       runtime.unspacedRoundSize = orderedActive.length;
@@ -3761,7 +3941,7 @@ function buildStudyDeck(cards, options = {}) {
   let middleDue;
   if (freshStart) {
     // Everything currently due collapses into active; middle clears.
-    activeDue = runtime.shuffled ? shuffleArray([...dueCards]) : sortCardsByDue(dueCards);
+    activeDue = (runtime.shuffled || runtime.directionMode === 'random') ? shuffleArray([...dueCards]) : sortCardsByDue(dueCards);
     avoidHeadCollision(activeDue, options.avoidHeadId);
     middleDue = [];
   } else {
@@ -4512,6 +4692,7 @@ installKeyboardShortcuts({
 // ═══════════════════════════════════════════════════════
 const GLOBAL_CLICK_HANDLERS = {
   toggleRetentionMode, nextRetentionBatch, pickNewRetentionBatch, shuffleRetentionCards,
+  toggleParsingSrsMode, setParsingBatchSize, refreshParsingDueForms,
   toggleParsingFlipMode, parsingFlipMark, restartParsingFlip, toggleParsingRetentionMode, pickParsingRetentionBatch, toggleParsingFlipCredit,
   flipCard, navigate, markCard, handleNavNext, answerMorphologyChoice,
   revealMorphologyAnswer, rateMorphologySelfCheck, markMorphologyDontKnow,
