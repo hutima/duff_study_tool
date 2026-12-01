@@ -264,7 +264,9 @@ export const runtime = {
   isFlipped: false,
   shuffled: true,           // shuffle on by default
   requiredOnly: true,
-  directionToGreek: false,  // false = Greek→English, true = English→Greek
+  directionToGreek: false,  // legacy forward/reverse flag
+  directionMode: null,      // null uses legacy flag; otherwise forward | reverse | random
+  randomDirections: {},     // stable word directions for mixed sessions
   // Live spaced-repetition flag for the *current* study mode. Mirrors the
   // matching entry in `spacedByMode` — kept in sync on every mode switch and
   // toggle so the wide existing read-base (deck banks, nav, stats) needs no
