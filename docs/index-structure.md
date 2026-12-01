@@ -205,3 +205,11 @@ Retention keeps the normal review statistics, due-by-day chart, sort controls, a
 Backup release: asset cache version 357 adds the offline `js/state/backup-format.js` module; script order and page structure are unchanged.
 
 Retention controls release: cache version 358 places the batch toolbar above `#cardArea`; Skip/Next and rating actions remain below the card.
+
+## Vocabulary retention navigation (cache v359)
+
+The navigation button is labelled **Again →** and records the same negative
+review as Hard through `retentionMark('again')`, in both spaced and unspaced
+vocabulary retention. It repeats the card in the current batch and creates no
+five-day pass. Backward navigation, empty batches and rollover do not manufacture
+reviews. Parsing navigation/Pass keeps its existing behavior.
