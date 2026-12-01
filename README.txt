@@ -16,7 +16,7 @@ Study modes (top-level mode strip)
   plus all their enabled virtual cards (which do not use the 20-card limit).
   Shared split-card sets stay together until their review round is complete.
   Hard/Uncertain retry inside the batch until Easy;
-  Skip rotates without grading. Pick new 20 at any time to favor different
+  Again records a Hard review and repeats the card. Pick new 20 at any time to favor different
   eligible words while keeping recorded reviews. Batches resume across reloads
   and selection/direction changes within the day, then refresh at 5 AM local
   time. Unspaced archives also clear daily while Retention is on. In spaced
