@@ -1978,6 +1978,12 @@ function syncParsingRetentionControls() {
 
 function syncToggleButtons() {
   syncParsingRetentionControls();
+  const retentionActions = document.getElementById('retentionActions');
+  if (retentionActions) {
+    const vocabRetention = isRetentionActive() && runtime.selectedKeys.length > 0;
+    const parsingRetention = isParsingMode() && !runtime.parsingLookup && runtime.parsingRetentionMode;
+    retentionActions.style.display = vocabRetention || parsingRetention ? 'flex' : 'none';
+  }
   const flipToggle = document.getElementById('parsingFlipToggle');
   if (flipToggle) flipToggle.setAttribute('aria-checked', runtime.parsingFlipMode ? 'true' : 'false');
   const flipSwitch = document.getElementById('parsingFlipBtn');
