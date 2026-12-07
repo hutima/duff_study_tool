@@ -128,9 +128,9 @@ function sanitizeLemmaForms(input) {
     const f = input[cardId];
     if (!isPlainObject(f)) return;
     const seen = Math.max(0, Math.floor(Number(f.seen) || 0));
-    if (!seen) return;
-    const recent = sanitizeFormRecentList(f.recent, f.lastCorrect);
     const srs = sanitizeSchedules(f.srs);
+    if (!seen && !Object.keys(srs).length) return;
+    const recent = sanitizeFormRecentList(f.recent, f.lastCorrect);
     out[String(cardId)] = { seen, recent, ...(Object.keys(srs).length ? { srs } : {}) };
   });
   return out;
@@ -335,6 +335,8 @@ export function buildPersistedStatePayload(options = {}) {
     spacingCadence: runtime.spacingCadence,
     hardVocabReviewMode: runtime.hardVocabReviewMode,
     retentionMode: runtime.retentionMode,
+    quizRetention: runtime.quizRetention === true,
+    quizRetentionSrs: runtime.quizRetentionSrs !== false,
     retentionSessions: Retention.sanitizeSessions(runtime.retentionSessions),
     studyMode: runtime.studyMode,
     appProfile: runtime.appProfile,
@@ -425,6 +427,8 @@ function sanitizeImportedState(candidate) {
   state.spacingCadence = sanitizeSpacingCadence(candidate.spacingCadence);
   state.hardVocabReviewMode = !!candidate.hardVocabReviewMode;
   state.retentionMode = candidate.retentionMode === true;
+  state.quizRetention = candidate.quizRetention === true;
+  state.quizRetentionSrs = candidate.quizRetentionSrs !== false;
   state.retentionSessions = Retention.sanitizeSessions(candidate.retentionSessions);
   state.splitSelection = !!candidate.splitSelection;
   state.modeSelections = isPlainObject(candidate.modeSelections) ? candidate.modeSelections : {};
@@ -990,6 +994,7 @@ export function getDeckStateKey(keys = runtime.selectedKeys, requiredFlag = runt
     direction: host.getStudyStoreKey(),
     ...(runtime.directionMode === 'random' && runtime.studyMode !== 'parsing' ? { mixedBankVersion: 2 } : {}),
     mode: runtime.studyMode,
+    ...(runtime.studyMode === 'morph' && runtime.quizRetention ? { quizRetention: true } : {}),
     ...(runtime.studyMode === 'parsing' && !runtime.parsingFlipMode ? { parsingRetentionMode: !!runtime.parsingRetentionMode, parsingSrsMode: !!runtime.parsingSrsMode, parsingBatchSize: runtime.parsingBatchSize === 10 ? 10 : 20 } : {}),
     ...(runtime.studyMode === 'parsing' && runtime.parsingFlipMode ? { parsingFlipMode: true } : {})
   });
@@ -1008,7 +1013,8 @@ export function markActiveDeckRef() {
     return;
   }
   runtime.activeDeckRef = {
-    retentionMode: runtime.retentionMode && runtime.studyMode === 'vocab',
+    retentionMode: (runtime.retentionMode && runtime.studyMode === 'vocab')
+      || (runtime.studyMode === 'morph' && runtime.quizRetention),
     parsingFlipMode: runtime.parsingFlipMode && runtime.studyMode === 'parsing',
     parsingDrillMode: runtime.studyMode === 'parsing' && !runtime.parsingFlipMode && (runtime.parsingRetentionMode || runtime.parsingSrsMode),
     key: getDeckStateKey(runtime.selectedKeys, runtime.requiredOnly),
@@ -1193,6 +1199,9 @@ export function restoreState() {
     runtime.spacedRepetition = saved.spacedRepetition !== false;
     runtime.hardVocabReviewMode = !!saved.hardVocabReviewMode;
     runtime.retentionMode = saved.retentionMode === true;
+    runtime.quizRetention = saved.quizRetention === true;
+    runtime.quizRetentionSrs = saved.quizRetentionSrs !== false;
+    runtime.quizRetentionSession = null;
     runtime.retentionSessions = Retention.sanitizeSessions(saved.retentionSessions);
     runtime.splitSelection = !!saved.splitSelection;
     runtime.modeSelections = saved.modeSelections && typeof saved.modeSelections === 'object' ? saved.modeSelections : {};
@@ -1337,7 +1346,8 @@ export function restoreState() {
       runtime.appGamification.lastEarnedAchievementIds = [];
     }
 
-    if (!runtime.selectedKeys.length) {
+    const quizRetention = runtime.studyMode === 'morph' && runtime.quizRetention;
+    if (!runtime.selectedKeys.length && !quizRetention) {
       host.clearSpacedUndoSnapshot();
       host.syncToggleButtons();
       return false;
