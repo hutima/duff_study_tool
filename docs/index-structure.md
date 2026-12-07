@@ -222,3 +222,5 @@ source queues and keeps each source's selection and parsing format. The existing
 spaced-review switch controls Quiz Retention's own SRS preference, which defaults
 on. `quizRetentionProgress` shows how many cards remain from each source. Reviews
 update the source queues so progress resumes across tabs and reloads.
+
+Parsing choice order (cache v362): normal and inferred parsing steps use the fixed grammatical order, including Quiz Retention.
