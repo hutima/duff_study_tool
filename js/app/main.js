@@ -1074,8 +1074,12 @@ function answerMorphologyStep(choiceIdx) {
   const state = runtime.morphStepState;
   const step = state.steps[state.stepIdx];
   if (!step) return;
-  pushMorphHistory(state);
   const picked = step.choices[choiceIdx];
+  if (state.revealedDimensions?.[step.key] && !step.inferred) {
+    if (picked === step.correct) advanceSkippedMorphologyStep(card, state, step);
+    return;
+  }
+  pushMorphHistory(state);
   // Inferred follow-up steps are ungraded — they exist to converge on a
   // single form for feedback, not to score the student. For graded steps
   // we still use `acceptable` (multi-valid like aspect's continuous/
@@ -1209,8 +1213,9 @@ function detectParadigmGap(state, card) {
   return null;
 }
 
-// English → Greek parsing answer. choiceIdx === -1 is the "I don't know"
-// row (counts as wrong). Grades the picked form against the cached correct
+// English → Greek parsing answer. "I don't know" reveals the correct form
+// and records a miss. Tapping the revealed form then opens the usual feedback.
+// Otherwise this grades the picked form against the cached correct
 // form, records a paradigm attempt across the enabled dims (the form encodes
 // every dimension, so a right pick is all-correct, a wrong pick all-wrong),
 // and shows feedback. Advancing is the normal Next button (navigate).
@@ -1222,16 +1227,28 @@ function answerParsingReverseChoice(choiceIdx) {
   if (!card || runtime.morphAnswerState.answered) return;
   const st = runtime.parsingReverseState;
   if (!st || st.cardId !== card.id || !Array.isArray(st.options)) return;
-  const picked = choiceIdx >= 0 ? st.options[choiceIdx] : null;
-  const isCorrect = picked != null && picked === st.correctForm;
+  const answerRevealed = runtime.morphAnswerState.answerRevealed;
+  if (choiceIdx === -1) {
+    if (answerRevealed) return;
+    runtime.morphAnswerState.answerRevealed = true;
+    recordParsingReverseAttempt(card, false);
+    renderCard();
+    document.querySelector('#cardArea .revealed-answer')?.focus({ preventScroll: true });
+    renderProgress();
+    saveState();
+    return;
+  }
+  const picked = st.options[choiceIdx];
+  if (answerRevealed && picked !== st.correctForm) return;
+  const isCorrect = !answerRevealed && picked != null && picked === st.correctForm;
   runtime.morphAnswerState = {
     answered: true,
     revealed: true,
     selfRated: true,
-    selectedIndex: choiceIdx,
+    selectedIndex: answerRevealed ? -1 : choiceIdx,
     isCorrect
   };
-  recordParsingReverseAttempt(card, isCorrect);
+  if (!answerRevealed) recordParsingReverseAttempt(card, isCorrect);
   renderCard();
   renderProgress();
   saveState();
@@ -1269,6 +1286,18 @@ function skipMorphologyStep() {
   const state = runtime.morphStepState;
   const step = state.steps[state.stepIdx];
   if (!step) return;
+  if (!step.inferred) {
+    // Keep the reveal through Undo so seeing the answer cannot earn credit.
+    state.revealedDimensions ??= {};
+    state.revealedDimensions[step.key] = true;
+    renderCard();
+    document.querySelector('#cardArea .revealed-answer')?.focus({ preventScroll: true });
+    return;
+  }
+  advanceSkippedMorphologyStep(card, state, step);
+}
+
+function advanceSkippedMorphologyStep(card, state, step) {
   pushMorphHistory(state);
   const isCorrect = step.inferred ? null : false;
   state.answers[state.stepIdx] = { selectedIdx: -1, isCorrect };
