@@ -567,7 +567,7 @@ export function setStudyMode(mode) {
     return;
   }
 
-  if (!runtime.selectedKeys.length) {
+  if (!runtime.selectedKeys.length && !host.isQuizRetentionActive?.()) {
     // Switching into a mode with nothing selected (common when split
     // vocab/grammar selection is on and only one side has chapters): drop the
     // deck we carried over from the mode we just left. Without this the stale
@@ -816,6 +816,7 @@ export function toggleDirection() {
 
 export function toggleSpacedRepetition() {
   if (host.isReaderMode()) return;
+  if (host.isQuizRetentionActive?.()) return host.toggleQuizRetentionSrs();
   runtime.spacedRepetition = !runtime.spacedRepetition;
   // Persist this section's choice so vocab and grammar keep diverging.
   if (runtime.studyMode === 'vocab' || runtime.studyMode === 'morph') {

@@ -736,7 +736,13 @@
   .progress-tools-actions .ctrl-btn { width: 100%; text-align: center; }
 
   /* Batch controls stay above the card, apart from Skip and ratings. */
-  .retention-actions {
+  .quiz-retention-progress {
+  margin: 0 0 0.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.retention-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;

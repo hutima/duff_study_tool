@@ -19,11 +19,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Greek Cards">
-<link rel="manifest" href="manifest.json?v=359">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=359">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=359">
+<link rel="manifest" href="manifest.json?v=360">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=360">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=360">
 <title>Elementary NT Greek — Flashcards</title>
-<link rel="stylesheet" href="styles.css?v=359">
+<link rel="stylesheet" href="styles.css?v=360">
 <script>
 (function(){
   try {
@@ -113,6 +113,10 @@
       </div>
     </div>
 <div class="controls-bar" id="controlsBar">
+    <button class="toggle-label" id="quizRetentionToggle" type="button" role="switch" aria-checked="false" onclick="toggleQuizRetention()" style="display:none" title="Review the current Vocab and Parsing retention batches together. Set the chapters, parsing roots, and filters in their own modes. SRS is on by default.">
+      <span class="toggle-text">Retention</span>
+      <span class="toggle-switch" id="quizRetentionBtn" aria-hidden="true"></span>
+    </button>
     <button class="toggle-label" id="parsingFlipCreditToggle" type="button" role="switch" aria-checked="false" onclick="toggleParsingFlipCredit()" style="display:none" title="When on, Easy on a flip card records one successful parsing attempt for that form, under the enabled dimensions. Hard, Uncertain, and Pass remain ungraded. Successful parses are excluded from later flip-card decks. Off by default; no vocabulary SRS or XP changes."><span class="toggle-text">Count Easy as parsing pass</span><span class="toggle-switch" id="parsingFlipCreditBtn" aria-hidden="true"></span></button>
     <button class="toggle-label" id="parsingSrsToggle" type="button" role="switch" aria-checked="false" onclick="toggleParsingSrsMode()" style="display:none" title="Schedule individual parsing forms from completed attempts. Correct parses get a future due date; mistakes repeat. Off keeps the two-correct rule. Existing parsing history is preserved."><span class="toggle-text">Parsing SRS</span><span class="toggle-switch" id="parsingSrsBtn" aria-hidden="true"></span></button>
     <label id="parsingBatchSizeRow" class="toggle-label" style="display:none">Forms per batch <select id="parsingBatchSizeSelect" class="paradigm-focus-select" style="flex:0 0 auto;width:4em" aria-label="Parsing forms per batch" onchange="setParsingBatchSize(this.value)"><option value="10">10</option><option value="20" selected>20</option></select></label>
@@ -485,6 +489,8 @@
     <button class="ctrl-btn" id="shuffleRetentionBtn" type="button" onclick="shuffleRetentionCards()" style="display:none" title="Shuffle the remaining cards, including virtual forms, without replacing this batch or changing grades.">↻ Shuffle cards</button>
     <button class="ctrl-btn" id="pickNewRetentionBtn" type="button" onclick="pickNewRetentionBatch()" style="display:none" title="Pick up to 20 eligible base words, favoring words outside the current batch. Keeps recorded reviews and includes all enabled virtual forms.">↻ Pick new 20</button>
   </div>
+
+  <p class="quiz-retention-progress" id="quizRetentionProgress" role="status" hidden></p>
 
   <div class="card-area" id="cardArea">
     <div class="empty-state">
@@ -889,7 +895,7 @@
       <p>The mode strip switches card type (or opens a separate page):</p>
       <ul class="user-guide-list">
         <li><strong>Vocab</strong> &mdash; Greek headword &harr; English gloss.</li>
-        <li><strong>Quiz</strong> &mdash; multiple-choice form and parsing drills from the chapter paradigms.</li>
+        <li><strong>Quiz</strong> &mdash; multiple-choice form and parsing drills from the chapter paradigms. Turn on <strong>Retention</strong> in advanced review settings to alternate cards from the current Vocab and Parsing retention batches, with SRS on by default.</li>
         <li><strong>Parsing</strong> &mdash; parse a form one dimension at a time (aspect &rarr; tense &rarr; voice &rarr; mood &rarr; person &rarr; number &rarr; case &rarr; gender). It has its own <em>Current chapter</em> dropdown; drill a focused paradigm, <em>all paradigms through the chapter</em>, or a custom set, and tune dimensions under <em>Parsing options</em>. Switch the chapter dropdown to <em>Build mode</em> for an untimed conjugate/decline reference.</li>
         <li><strong>Reader</strong> &mdash; Textus Receptus verses unlocked by chapter, plus gentler per-chapter <em>Translation drills</em>; tap a verse for a literal English line.</li>
         <li><strong>Paradigms</strong> &mdash; a separate page of full reference tables; the toolbar can hide Greek, English, or notes for self-testing.</li>
@@ -1143,58 +1149,58 @@
   </div>
 </div>
 
-<script defer src="js/data/words.js?v=359"></script>
-<script defer src="js/data/morphology.js?v=359"></script>
-<script defer src="js/data/lemma_inventory.js?v=359"></script>
-<script defer src="js/data/supplemental.js?v=359"></script>
-<script defer src="js/data/grammar.js?v=359"></script>
-<script defer src="js/data/supplementals/week_1_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/week_2_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/week_3_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/week_4_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/second_aorist_flip.js?v=359"></script>
-<script defer src="js/data/supplementals/liquid_future_flip.js?v=359"></script>
-<script defer src="js/data/supplementals/week_5_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/w6_aorist_passive_flip.js?v=359"></script>
-<script defer src="js/data/supplementals/w6_perfect_active_flip.js?v=359"></script>
-<script defer src="js/data/supplementals/w8_mi_verb_principal_parts_flip.js?v=359"></script>
-<script defer src="js/data/supplementals/week_6_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/week_7_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/week_8_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/week_8_optative.js?v=359"></script>
-<script defer src="js/data/supplementals/adj_paradigms.js?v=359"></script>
-<script defer src="js/data/supplementals/paradigm_morphology.js?v=359"></script>
-<script defer src="js/data/supplementals/stem_change_drills.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_01.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_02.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_03.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_04.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_05.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_06.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_07.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_08.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_09.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_10.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_11.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_12.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_13.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_14.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_15.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_16.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_17.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_18.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_19.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_20.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_21.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_22.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_23.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_24.js?v=359"></script>
-<script defer src="js/data/advanced/advanced_25.js?v=359"></script>
-<script defer src="js/data/nt_book_vocab.js?v=359"></script>
-<script defer src="js/data/reader.js?v=359"></script>
-<script defer src="js/data/reader_verse_literals.js?v=359"></script>
-<script defer src="js/data/reader_translations.js?v=359"></script>
-<script defer src="js/logic/pos_logic.js?v=359"></script>
-<script type="module" src="js/app/main.js?v=359"></script>
+<script defer src="js/data/words.js?v=360"></script>
+<script defer src="js/data/morphology.js?v=360"></script>
+<script defer src="js/data/lemma_inventory.js?v=360"></script>
+<script defer src="js/data/supplemental.js?v=360"></script>
+<script defer src="js/data/grammar.js?v=360"></script>
+<script defer src="js/data/supplementals/week_1_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/week_2_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/week_3_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/week_4_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/second_aorist_flip.js?v=360"></script>
+<script defer src="js/data/supplementals/liquid_future_flip.js?v=360"></script>
+<script defer src="js/data/supplementals/week_5_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/w6_aorist_passive_flip.js?v=360"></script>
+<script defer src="js/data/supplementals/w6_perfect_active_flip.js?v=360"></script>
+<script defer src="js/data/supplementals/w8_mi_verb_principal_parts_flip.js?v=360"></script>
+<script defer src="js/data/supplementals/week_6_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/week_7_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/week_8_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/week_8_optative.js?v=360"></script>
+<script defer src="js/data/supplementals/adj_paradigms.js?v=360"></script>
+<script defer src="js/data/supplementals/paradigm_morphology.js?v=360"></script>
+<script defer src="js/data/supplementals/stem_change_drills.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_01.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_02.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_03.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_04.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_05.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_06.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_07.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_08.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_09.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_10.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_11.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_12.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_13.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_14.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_15.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_16.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_17.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_18.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_19.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_20.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_21.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_22.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_23.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_24.js?v=360"></script>
+<script defer src="js/data/advanced/advanced_25.js?v=360"></script>
+<script defer src="js/data/nt_book_vocab.js?v=360"></script>
+<script defer src="js/data/reader.js?v=360"></script>
+<script defer src="js/data/reader_verse_literals.js?v=360"></script>
+<script defer src="js/data/reader_translations.js?v=360"></script>
+<script defer src="js/logic/pos_logic.js?v=360"></script>
+<script type="module" src="js/app/main.js?v=360"></script>
 </body>
 </html>
