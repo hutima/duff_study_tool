@@ -1246,6 +1246,7 @@ function answerParsingReverseChoice(choiceIdx) {
     revealed: true,
     selfRated: true,
     selectedIndex: answerRevealed ? -1 : choiceIdx,
+    answerRevealed,
     isCorrect
   };
   if (!answerRevealed) recordParsingReverseAttempt(card, isCorrect);
@@ -1300,7 +1301,7 @@ function skipMorphologyStep() {
 function advanceSkippedMorphologyStep(card, state, step) {
   pushMorphHistory(state);
   const isCorrect = step.inferred ? null : false;
-  state.answers[state.stepIdx] = { selectedIdx: -1, isCorrect };
+  state.answers[state.stepIdx] = { selectedIdx: -1, isCorrect, answerRevealed: !step.inferred };
   const answeredIdx = state.stepIdx;
   if (step.inferred) noteInferredAnswerSatisfied(state, answeredIdx);
   state.stepIdx += 1;
